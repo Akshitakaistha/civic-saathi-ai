@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Civic Saathi</title>
+<style>body{font-family:system-ui;max-width:640px;margin:auto;padding:16px;background:#f0f6f3;color:#12302a}
+.m{background:#fff;border-radius:16px;padding:12px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}.me{background:#0b6e55;color:#fff;margin-left:20%}
+form{display:flex;gap:6px}input{flex:1;min-width:0}input,button,select{font:inherit;padding:10px;border-radius:20px;border:1px solid #6a9}</style>
+<h1>🌿 Civic Saathi</h1><select id="lang" aria-label="Voice language"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option></select>
+<button id="mic">🎤</button> <button id="talk">🔊</button>
+<div id="log" aria-live="polite"><div class="m">नमस्ते! Ask me anything about civic sense.</div></div>
+<form id="f"><input id="q" aria-label="Question" required><button id="send">➤</button></form>
+<script>
+const $=id=>document.getElementById(id),history_=[];let speak=false;
+function add(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;$('log').append(d);d.scrollIntoView();return d}
+$('f').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q||$('send').disabled)return;
+ $('q').value='';$('send').disabled=true;add(q,true);history_.push({role:'user',text:q});const box=add('…');
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history_})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error);
+  box.textContent=j.reply;history_.push({role:'model',text:j.reply});
+  j.links.forEach((u,i)=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.textContent=' [source '+(i+1)+']';box.append(a)});
+  if(speak){const u=new SpeechSynthesisUtterance(j.reply);u.lang=$('lang').value;speechSynthesis.speak(u)}
+ }catch(err){box.textContent=err.message;history_.pop()}
+ $('send').disabled=false};
+$('talk').onclick=()=>{speak=!speak;$('talk').textContent=speak?'🔊 ✓':'🔊';if(!speak)speechSynthesis.cancel()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)$('mic').hidden=true;
+$('mic').onclick=()=>{const r=new SR();r.lang=$('lang').value;r.onresult=e=>{$('q').value=e.results[0][0].transcript;$('f').requestSubmit()};
+ r.onerror=e=>add('Mic error: '+e.error);r.start()};
+</script></html>
